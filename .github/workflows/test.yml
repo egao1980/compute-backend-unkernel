@@ -8,6 +8,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  # macOS: self-hosted first, hosted when the Mac is away or for a fork's pull
+  # request (cl-repository#253, #255). Rules: cl-repository
+  # .github/actions/macos-runner.
+  route:
+    runs-on: ubuntu-latest
+    outputs:
+      map: ${{ steps.mac.outputs.map }}
+    steps:
+      - id: mac
+        uses: egao1980/cl-repository/.github/actions/macos-runner@main
+        with:
+          mode: ${{ vars.SELF_HOSTED_MACOS }}
+
   # Canned matrix (Linux in the ci-base container, macOS, Windows): the pure and
   # every-OS tests run; live tests skip with the availability reason (no Node 24
   # or no scripts/setup.sh there); Windows skips every live test (0.1.0).
@@ -20,7 +33,8 @@ jobs:
   # compute-backend-landlock's linux-confinement job).
   unkernel:
     name: unkernel (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    needs: route
+    runs-on: ${{ fromJSON(needs.route.outputs.map)[matrix.os] || matrix.os }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
