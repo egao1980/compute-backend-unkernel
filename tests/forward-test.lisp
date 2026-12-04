@@ -11,7 +11,7 @@
     (sh s (concatenate 'string
                        "nohup sh -c 'nc -l -p 7074 -e sbcl --noinform --no-sysinit --no-userinit"
                        " --disable-debugger' > /dev/null 2>&1 &"))
-    (sleep 2)
+    (ok (eql 0 (wait-guest-listen s 7074)) "the guest REPL listens")
     (let ((port (forward-port s 7074)))
       (unwind-protect
            (let ((reply (tcp-exchange port (format nil "(format t \"~~&ANSWER ~~a~~%\" (+ 40 2))~%(sb-ext:exit)~%"))))

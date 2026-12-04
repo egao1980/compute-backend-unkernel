@@ -137,8 +137,7 @@
 (deflive iso-vsock-only-inbound (backend)
   (with-session (s backend (sc:make-sandbox-spec :command '("true") :network :allow))
     (ok (null (unkernel-session-forwards s)) "nothing forwarded by default")
-    (sh s "nohup sh -c 'while true; do echo pong | nc -l -p 7071; done' > /dev/null 2>&1 &")
-    (sleep 1)
+    (ok (eql 0 (start-guest-pong-server s 7071)) "a guest server listens on 7071")
     (ok (not (tcp-connect-p 7071)) "a guest server is not on the host's port")
     (let ((port (forward-port s 7071)))
       (ok (and (integerp port) (plusp port)))
@@ -152,7 +151,7 @@
 
 (deflive iso-forward-loopback-only (backend)
   (with-session (s backend nil)
-    (sh s "nohup sh -c 'while true; do echo pong | nc -l -p 7072; done' > /dev/null 2>&1 &")
+    (ok (eql 0 (start-guest-pong-server s 7072)))
     (let ((port (forward-port s 7072)))
       (let ((listing (nth-value 1 (pp:run (list "sh" "-c" (format nil "lsof -nP -iTCP:~d -sTCP:LISTEN 2>/dev/null || ss -ltnH 'sport = :~d'" port port))
                                               :output :string :error-output :string))))

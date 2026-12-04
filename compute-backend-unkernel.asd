@@ -1,5 +1,5 @@
 (defsystem "compute-backend-unkernel"
-  :version "0.1.0"
+  :version "0.1.1"
   :description "Fallback sandbox backend for compute-protocol: sessions in unkernel (Linux compiled to WebAssembly, run under Node), no hypervisor or root"
   :author "egao1980"
   :license "MIT"
@@ -37,11 +37,11 @@
   :in-order-to ((test-op (test-op "compute-backend-unkernel/tests"))))
 
 (defsystem "compute-backend-unkernel/suite"
-  :version "0.1.0"
+  :version "0.1.1"
   :description "compute-protocol's confinement suite through an unkernel session (the probe runs on the guest's SBCL)"
   :author "egao1980"
   :license "MIT"
-  :depends-on ((:version "compute-backend-unkernel" "0.1.0")
+  :depends-on ((:version "compute-backend-unkernel" "0.1.1")
                (:version "compute-protocol/confinement-suite" "0.3.2"))
   :serial t
   :pathname "src/suite"
