@@ -194,3 +194,23 @@ ro/r = \"readonly\", outside/victim = \"original\". Deleted after."
                      while line do (write-line line out)))))
       (ignore-errors (sb-bsd-sockets:socket-close s))))
   #-sbcl (progn port text (error "tcp-exchange: SBCL only")))
+
+;;; Guest-side servers
+
+(defun wait-guest-listen (session port &key (seconds 10))
+  "Poll inside SESSION's guest until a TCP socket listens on PORT, for SECONDS at most.
+→ the exit code: 0 once it listens. A server started in the background is not
+listening when SH returns, and the forward's vsock connect is refused (the host
+side reset) until it is."
+  (sh session (format nil "n=0; until netstat -ltn 2>/dev/null | grep -q ':~d '; do n=$((n+1)); [ $n -ge ~d ] && exit 1; sleep 0.1; done"
+                      port (* 10 seconds))
+      :wall-clock (+ seconds 20)))
+
+(defun start-guest-pong-server (session port)
+  "Start a persistent server on guest PORT that answers each connection's first line
+with pong, and wait until it listens. → the exit code of the wait, 0 when it does.
+nc -lk keeps one listening socket and forks a handler per connection, so connections
+back to back are all accepted (a `while nc -l` loop leaves a gap between two
+listeners). The handler reads the request line before it answers and exits."
+  (sh session (format nil "nohup nc -lk -p ~d -e sh -c 'read line; echo pong' > /dev/null 2>&1 &" port))
+  (wait-guest-listen session port))
