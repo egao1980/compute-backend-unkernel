@@ -39,7 +39,7 @@ ran skipped). With the :READ :SYSTEM base, :SECRET-READ and :OUTSIDE-READ-ALL sk
   (suite:run-confinement-suite backend :cases (unkernel-suite-cases) :root root))
 
 (defparameter *probe-wall-clock* 600
-  "Seconds one probe run may take in the guest (its SBCL is ~30x slower than native).")
+  "Seconds one probe run may take in the guest (its SBCL is several times slower than native, more on a loaded CI runner).")
 
 (defun %print-ops (ops)
   "OPS printed for the probe's stdin, as compute-protocol's default method prints them."

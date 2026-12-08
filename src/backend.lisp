@@ -23,8 +23,10 @@
                  :documentation "NIL until probed, then (ok . reason): probed once per backend."))
   (:documentation
    "Sessions in unkernel (Linux compiled to WebAssembly) under a Node host process, one
-kernel per process. The fallback sandbox: portable, no hypervisor or root, 26–34x slower
-than native on compute. Never chosen automatically."))
+kernel per process. The fallback sandbox: portable, no hypervisor or root, slower than
+native on compute: about 3.5-9.5x for compiled code, about 30x for compile-file and test
+runs (Apple silicon, Node 26; see the README). Never chosen
+automatically."))
 
 (defun unkernel-backend-p (object)
   (typep object 'unkernel-backend))

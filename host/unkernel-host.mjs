@@ -9,7 +9,8 @@
 // results: src/host.lisp. Rules (cl-stack docs/capabilities/confinement.md
 // § R4h-4): createKernel is never given `commands`; every mount but the
 // read-write ones has readOnly: true; the net backend is directBackend() with
-// hostLoopback off, only for "network": "direct"; forwards listen on
+// hostLoopback off, behind net-guard.mjs (no loopback, link-local or own host
+// addresses), only for "network": "direct"; forwards listen on
 // 127.0.0.1 only; the distro's SHA-256 is checked before boot; the guest disk
 // is opened as a snapshot.
 //
@@ -24,6 +25,7 @@ import net from "node:net";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { guardedBackend } from "./net-guard.mjs";
 
 // The pins, duplicated from src/pins.lisp (byte-equal; tests/pin-test.lisp checks the Lisp side).
 const UNKERNEL_VERSION = "0.2.0-261121-e69adda";
@@ -207,7 +209,13 @@ async function sessionOpen(p) {
   if (path.dirname(disk) !== realpathSync(guestDir())) throw invalid(`disk ${p.disk.path} is not in ${guestDir()}`);
   const disks = [await k.openDisk(disk, { snapshot: true })];
   const netDevice = p.network === "direct"
-    ? new k.NetStack({ backend: k.directBackend(), hostLoopback: false, log: () => {} })
+    ? new k.NetStack({
+        backend: guardedBackend(k.directBackend(), {
+          onRefuse: (addr, reason) => diag(`refused a guest connect to ${addr?.host}:${addr?.port}: ${reason}`),
+        }),
+        hostLoopback: false,
+        log: () => {},
+      })
     : undefined;
   const list = mountList(p.mounts);
   // Field by field, never spread from the request: no `commands`, no `mounts` option.

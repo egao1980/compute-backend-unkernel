@@ -150,15 +150,24 @@ ro/r = \"readonly\", outside/victim = \"original\". Deleted after."
 
 ;;; Host-side TCP (SBCL)
 
-(defun open-listener ()
-  "A TCP socket listening on 127.0.0.1 (ephemeral port), backlog only. → (values socket port)."
+(defun open-listener (&optional (address #(127 0 0 1)))
+  "A TCP socket listening on ADDRESS (default 127.0.0.1; #(0 0 0 0) for every interface),
+ephemeral port, backlog only. → (values socket port)."
   #+sbcl
   (let ((socket (make-instance 'sb-bsd-sockets:inet-socket :type :stream :protocol :tcp)))
     (setf (sb-bsd-sockets:sockopt-reuse-address socket) t)
-    (sb-bsd-sockets:socket-bind socket #(127 0 0 1) 0)
+    (sb-bsd-sockets:socket-bind socket address 0)
     (sb-bsd-sockets:socket-listen socket 16)
     (values socket (nth-value 1 (sb-bsd-sockets:socket-name socket))))
-  #-sbcl (error "open-listener: SBCL only"))
+  #-sbcl (progn address (error "open-listener: SBCL only")))
+
+(defun host-lan-ipv4 ()
+  "A non-internal IPv4 address of this host (from Node's os.networkInterfaces()), or NIL."
+  (ignore-errors
+   (multiple-value-bind (code out)
+       (pp:run (list "node" "-e" "const a = Object.values(require('os').networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal); process.stdout.write(a ? a.address : '')")
+               :output :string :error-output nil)
+     (and (eql code 0) (plusp (length out)) out))))
 
 (defun close-socket (socket)
   #+sbcl (ignore-errors (sb-bsd-sockets:socket-close socket))
