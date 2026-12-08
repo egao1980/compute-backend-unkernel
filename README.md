@@ -1,8 +1,12 @@
 # compute-backend-unkernel
 
-Fallback sandbox backend for [compute-protocol](https://github.com/egao1980/compute-protocol): sessions in [unkernel](https://www.npmjs.com/package/unkernel) (Linux compiled to WebAssembly, run under Node). Portable, no hypervisor or root, for untrusted code where Seatbelt / Landlock or MXC are not available. **Not the default**: compute in the guest is several times slower than native.
+Fallback sandbox backend for [compute-protocol](https://github.com/egao1980/compute-protocol): sessions in [unkernel](https://www.npmjs.com/package/unkernel) (Linux compiled to WebAssembly, run under Node). Portable, no hypervisor or root, for untrusted code where Seatbelt / Landlock or MXC are not available. **Not the default**: compute in the guest is slower than native, by how much depends on the workload: about 3.5–9.5x for compiled loops and consing, about 30x for compiling and test runs.
 
-Measured (cl-stack-demos `harness/unkernel`, macOS arm64, Node 26.12.1, unkernel 0.2.0-261121-e69adda, guest SBCL 2.6.5 vs host SBCL 2.6.9, same compiled forms):
+Measured with unkernel 0.2.0-261121-e69adda, guest SBCL 2.6.5 on Alpine 3.24.4.
+
+Spike (compute-protocol#9, Apple M4, 2026-11-22): SBCL `compile-file` 34x, a Rove run 28–31x.
+
+cl-stack-demos `harness/unkernel` (macOS arm64, Node 26.12.1, host SBCL 2.6.9, the same compiled forms on both sides):
 
 | Workload | guest | host | ratio |
 |---|---|---|---|
@@ -10,7 +14,7 @@ Measured (cl-stack-demos `harness/unkernel`, macOS arm64, Node 26.12.1, unkernel
 | fixnum loop, `(optimize speed (safety 0))` | ~160 ms | ~47 ms | 3.4x |
 | sort of a 3M-element list (consing, GC) | ~5470 ms | ~591 ms | 9.3x |
 
-So about 3.5–9.5x on that host; expect more on slower hosts or older Node. Session costs from the same run: kernel boot ~290 ms, open-sandbox ~370 ms, a warm exec ~3 ms, a one-shot `run-sandboxed` ~640 ms.
+Compiled code runs closer to native than the compiler itself does. Session costs from the same run: kernel boot ~290 ms, open-sandbox ~370 ms, a warm exec ~3 ms, a one-shot `run-sandboxed` ~640 ms.
 
 **Status:** 0.1.0 contract (R4h-4a, [compute-protocol#9](https://github.com/egao1980/compute-protocol/issues/9)). Brief: [cl-stack/docs/capabilities/confinement.md § R4h-4](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/confinement.md).
 
