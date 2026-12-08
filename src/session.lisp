@@ -55,29 +55,8 @@
     (when process
       (setf (%session-pid session) (pp:pid process)))))
 
-;;; The private temp dir (compute-protocol's idiom: its helpers are internal,
-;;; egao1980/compute-protocol#11).
-
-(defun %make-private-tmp ()
-  "A fresh stack-compute-<16 lowercase hex>/ (mode 700) under the physical system temp dir."
-  (let ((base (uiop:ensure-directory-pathname
-               (sc:physical-path (uiop:ensure-directory-pathname (uiop:temporary-directory)))))
-        (state (make-random-state t)))
-    (loop
-      (let ((dir (merge-pathnames
-                  (format nil "stack-compute-~(~16,'0x~)/" (random (expt 16 16) state))
-                  base)))
-        (unless (uiop:directory-exists-p dir)
-          (multiple-value-bind (path created)
-              #+sbcl (ensure-directories-exist dir :mode #o700)
-              #-sbcl (ensure-directories-exist dir)
-            (declare (ignore path))
-            (when created
-              (return (uiop:ensure-directory-pathname (truename dir))))))))))
-
-(defun %private-tmp-p (pathname)
-  (let ((name (car (last (pathname-directory pathname)))))
-    (and (stringp name) (uiop:string-prefix-p "stack-compute-" name))))
+;;; The private temp dir: compute-protocol's MAKE-PRIVATE-TMP / DELETE-PRIVATE-TMP
+;;; (0.5.0, egao1980/compute-protocol#11).
 
 (defun %delete-tmp (tmp)
   "Delete the private temp dir TMP (a namestring or pathname, or NIL). The tree is
@@ -87,7 +66,7 @@ tree that cannot be deleted is a warning: the session is gone either way."
     (let ((dir (uiop:ensure-directory-pathname
                 (if (stringp tmp) (uiop:parse-native-namestring tmp) tmp))))
       (handler-case
-          (uiop:delete-directory-tree dir :validate #'%private-tmp-p :if-does-not-exist :ignore)
+          (sc:delete-private-tmp dir)
         (file-error (e)
           (warn "compute-backend-unkernel: could not delete the private temp dir ~a: ~a"
                 (uiop:native-namestring dir) e))))))
@@ -166,7 +145,7 @@ error → UNKERNEL-ERROR)."
       (unless available
         (error 'sc:confinement-unavailable :backend backend :reason reason)))
     (plan-session backend spec)           ; every refusal, before anything exists
-    (let ((tmp (and (eq (%plan-tmp-mode spec) :private) (%make-private-tmp)))
+    (let ((tmp (and (eq (%plan-tmp-mode spec) :private) (sc:make-private-tmp)))
           (session nil)
           (done nil))
       (unwind-protect

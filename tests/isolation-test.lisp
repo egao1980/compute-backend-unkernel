@@ -88,6 +88,21 @@
                "guest 127.0.0.1 is the guest's own"))
       (close-socket listener))))
 
+(deflive iso-network-allow-not-host-lan (backend)
+  ;; #3: a service bound to every interface is not reachable through the host's own
+  ;; LAN address, nor are the link-local metadata endpoints.
+  (multiple-value-bind (listener port) (open-listener #(0 0 0 0))
+    (unwind-protect
+         (let ((lan (host-lan-ipv4)))
+           (with-session (s backend (sc:make-sandbox-spec :command '("true") :network :allow))
+             (if lan
+                 (ok (not (eql 0 (sh s (format nil "nc -z -w 3 ~a ~d" lan port) :wall-clock 30)))
+                     (format nil "the host's LAN address ~a is unreachable" lan))
+                 (skip "this host has no non-internal IPv4 address"))
+             (ok (not (eql 0 (sh s "nc -z -w 3 169.254.169.254 80" :wall-clock 30)))
+                 "the link-local metadata endpoint is unreachable")))
+      (close-socket listener))))
+
 ;;; 4. Read-write vs read-only mounts
 
 (deflive iso-read-only-mounts (backend)
