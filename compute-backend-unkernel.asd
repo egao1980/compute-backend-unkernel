@@ -1,7 +1,7 @@
 (defsystem "compute-backend-unkernel"
   :version "0.2.0"
   :description "Fallback sandbox backend for compute-protocol: sessions in unkernel (Linux compiled to WebAssembly, run under Node), no hypervisor or root"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   ;; No foreign library. The kernel runs in a Node host process (host/, an
   ;; asset with exactly pinned npm deps) spawned through process-protocol and
@@ -40,7 +40,7 @@
 (defsystem "compute-backend-unkernel/suite"
   :version "0.2.0"
   :description "compute-protocol's confinement suite through an unkernel session (the probe runs on the guest's SBCL)"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "compute-backend-unkernel" "0.2.0")
                (:version "compute-protocol/confinement-suite" "0.4.0"))
