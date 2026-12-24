@@ -55,7 +55,8 @@
                (:feature :sbcl "sb-bsd-sockets")
                "json-protocol"
                "json-backend-jzon"
-               "rove"
+               (:version "rove" "0.15.1")
+               (:version "rove-fixtures" "0.1.2")
                "uiop")
   :pathname "tests"
   :serial t
