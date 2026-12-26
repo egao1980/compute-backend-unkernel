@@ -1,5 +1,5 @@
 (defsystem "compute-backend-unkernel"
-  :version "0.2.0"
+  :version "0.2.1"
   :description "Fallback sandbox backend for compute-protocol: sessions in unkernel (Linux compiled to WebAssembly, run under Node), no hypervisor or root"
   :author "Nikolai Matiushev"
   :license "MIT"
@@ -11,10 +11,9 @@
                (:version "process-protocol" "0.4.1")
                (:version "process-backend-uiop" "0.3.4")
                (:version "rpc-protocol" "0.2.0")
-               (:version "rpc-protocol-json" "0.1.1")
+               (:version "rpc-protocol-json" "0.2.1")
                (:version "rpc-backend-stdio" "0.3.2")
-               (:version "json-protocol" "0.2.3")
-               "json-backend-jzon"
+               (:version "json-protocol" "0.22.0")
                "bordeaux-threads"
                "uiop")
   :components ((:module "src"
@@ -54,7 +53,6 @@
                (:feature :sbcl "compute-backend-unkernel/suite")
                (:feature :sbcl "sb-bsd-sockets")
                "json-protocol"
-               "json-backend-jzon"
                (:version "rove" "0.15.1")
                (:version "rove-fixtures" "0.1.2")
                "uiop")
